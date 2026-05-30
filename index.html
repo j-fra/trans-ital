@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trans Italia Route</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main>
+      <aside class="panel">
+        <section class="titleBlock">
+          <div class="eyebrow">R Trans Italia</div>
+          <h1 id="title">Trans Italia</h1>
+          <p id="subtitle">EV5 bis Rom, danach EV7 Richtung Süden</p>
+        </section>
+
+        <section class="stats">
+          <div><span class="icon">R</span><strong id="km">...</strong><span>Gesamtlänge</span></div>
+          <div><span class="icon">A</span><strong id="hm">...</strong><span>Höhenmeter</span></div>
+          <div><span class="icon">E</span><strong id="stageCount">...</strong><span>Etappen</span></div>
+        </section>
+
+        <button class="routeFocusButton" id="routeFocus">Gesamtroute fokussieren</button>
+
+        <section class="settingsSection">
+          <h2>Städte</h2>
+          <label>
+            <span>Große Labels ab</span>
+            <select id="largeCityThreshold">
+              <option value="50000">50.000</option>
+              <option value="75000">75.000</option>
+              <option value="100000">100.000</option>
+            </select>
+          </label>
+          <label>
+            <span>Mittlere Labels ab</span>
+            <select id="mediumCityThreshold">
+              <option value="10000">10.000</option>
+              <option value="20000">20.000</option>
+              <option value="25000" selected>25.000</option>
+              <option value="30000">30.000</option>
+            </select>
+          </label>
+          <label>
+            <span>Mittlere Labels ab Zoom</span>
+            <input id="mediumCityZoom" type="number" min="7" max="13" step="1" value="9" />
+          </label>
+        </section>
+
+        <section class="stageSection">
+          <h2>Etappen</h2>
+          <div class="stageList" id="stages"></div>
+        </section>
+      </aside>
+
+      <section class="mapShell">
+        <div class="map" id="map"></div>
+        <section class="profileOverlay" id="profileOverlay">
+          <svg id="profileChart" viewBox="0 0 640 150" preserveAspectRatio="none" role="img" aria-label="Höhenprofil"></svg>
+        </section>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module">
+      const [meta, gpxText, regionsGeoJson, riversGeoJson, placesData, tourismPois] = await Promise.all([
+        fetch("./src/data/route-meta.json").then((response) => response.json()),
+        fetch("./public/routes/trans-italia.gpx").then((response) => response.text()),
+        fetch("./public/geo/italy-regions.geojson").then((response) => response.json()),
+        fetch("./public/geo/europe-rivers.geojson").then((response) => response.json()),
+        fetch("./public/data/italy-places.json").then((response) => response.json()),
+        fetch("./public/data/tourism-pois.json").then((response) => response.json()),
+      ]);
+
+      const formatter = new Intl.NumberFormat("de-DE");
+      const stageTargetKm = 100;
+      const citySettings = {
+        largeThreshold: 50000,
+        mediumThreshold: 25000,
+        mediumZoom: 9,
+      };
+      const segments = [...new DOMParser().parseFromString(gpxText, "application/xml").querySelectorAll("trkseg")]
+        .map((segment) => [...segment.querySelectorAll("trkpt")].map((point) => [
+          Number(point.getAttribute("lat")),
+          Number(point.getAttribute("lon")),
+          Number(point.querySelector("ele")?.textContent ?? 0),
+        ]))
+        .filter((segment) => segment.length > 1);
+      const points = segments.flat();
+
+      function distanceKm(a, b) {
+        const radius = 6371;
+        const toRad = (value) => value * Math.PI / 180;
+        const dLat = toRad(b[0] - a[0]);
+        const dLon = toRad(b[1] - a[1]);
+        const latA = toRad(a[0]);
+        const latB = toRad(b[0]);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(latA) * Math.cos(latB) * Math.sin(dLon / 2) ** 2;
+        return 2 * radius * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+      }
+
+      function interpolatePoint(a, b, ratio) {
+        return [
+          a[0] + (b[0] - a[0]) * ratio,
+          a[1] + (b[1] - a[1]) * ratio,
+          a[2] + (b[2] - a[2]) * ratio,
+        ];
+      }
+
+      function resampleByDistance(routeSegments, stepKm = 0.05) {
+        const samples = [];
+        let totalKm = 0;
+        let nextSampleKm = 0;
+
+        for (const segment of routeSegments) {
+          for (let index = 1; index < segment.length; index += 1) {
+            const start = segment[index - 1];
+            const end = segment[index];
+            const legKm = distanceKm(start, end);
+            if (legKm <= 0) continue;
+
+            while (nextSampleKm <= totalKm + legKm) {
+              const ratio = (nextSampleKm - totalKm) / legKm;
+              if (ratio >= 0 && ratio <= 1) {
+                const point = interpolatePoint(start, end, ratio);
+                samples.push({ km: nextSampleKm, point, ele: point[2] });
+              }
+              nextSampleKm += stepKm;
+            }
+            totalKm += legKm;
+          }
+        }
+
+        return samples;
+      }
+
+      function median(values) {
+        const sorted = [...values].sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)];
+      }
+
+      function smoothSamples(samples) {
+        const medianRadius = 2;
+        const smoothed = samples.map((sample, index) => {
+          const from = Math.max(0, index - medianRadius);
+          const to = Math.min(samples.length - 1, index + medianRadius);
+          return {
+            ...sample,
+            ele: median(samples.slice(from, to + 1).map((item) => item.ele)),
+          };
+        });
+
+        return smoothed.map((sample, index) => {
+          const from = Math.max(0, index - 3);
+          const to = Math.min(smoothed.length - 1, index + 3);
+          const avg = smoothed.slice(from, to + 1).reduce((sum, item) => sum + item.ele, 0) / (to - from + 1);
+          return { ...sample, ele: avg };
+        });
+      }
+
+      function calculateAscent(samples, minGainMeters = 5) {
+        let ascent = 0;
+        let reference = samples[0]?.ele ?? 0;
+        for (const sample of samples.slice(1)) {
+          const delta = sample.ele - reference;
+          if (delta >= minGainMeters) {
+            ascent += delta;
+            reference = sample.ele;
+          } else if (delta < 0) {
+            reference = sample.ele;
+          }
+        }
+        return Math.round(ascent);
+      }
+
+      function buildStages(routeSegments) {
+        const sampledRoute = smoothSamples(resampleByDistance(routeSegments));
+        const stages = [];
+        const totalKm = sampledRoute.at(-1)?.km ?? 0;
+        for (let fromKm = 0; fromKm < totalKm; fromKm += stageTargetKm) {
+          const toKm = Math.min(fromKm + stageTargetKm, totalKm);
+          const samples = sampledRoute.filter((sample) => sample.km >= fromKm && sample.km <= toKm);
+          if (samples.length < 2) continue;
+          stages.push({
+            number: stages.length + 1,
+            fromKm,
+            toKm,
+            km: Number((toKm - fromKm).toFixed(1)),
+            hm: calculateAscent(samples),
+            points: samples.map((sample) => sample.point),
+            profile: samples.map((sample) => ({ km: sample.km - fromKm, ele: sample.ele })),
+          });
+        }
+        return stages;
+      }
+
+      function cityClass(place) {
+        if (place.population >= citySettings.largeThreshold) return "large";
+        if (place.population >= citySettings.mediumThreshold) return "medium";
+        return "small";
+      }
+
+      function renderProfile(stage) {
+        const chart = document.querySelector("#profileChart");
+
+        if (!stage) {
+          chart.innerHTML = "";
+          return;
+        }
+
+        const width = 640;
+        const height = 150;
+        const padding = { top: 24, right: 10, bottom: 24, left: 40 };
+        const elevations = stage.profile.map((point) => point.ele);
+        const minEle = Math.floor(Math.min(...elevations) / 50) * 50;
+        const maxEle = Math.ceil(Math.max(...elevations) / 50) * 50;
+        const range = Math.max(1, maxEle - minEle);
+        const maxKm = stage.profile.at(-1)?.km || stage.km;
+        const plotWidth = width - padding.left - padding.right;
+        const plotHeight = height - padding.top - padding.bottom;
+        const xForKm = (km) => padding.left + (km / maxKm) * plotWidth;
+        const yForEle = (ele) => padding.top + (1 - (ele - minEle) / range) * plotHeight;
+        const elevationStep = range <= 250 ? 50 : range <= 600 ? 100 : 200;
+        const elevationLines = [];
+        for (let ele = Math.ceil(minEle / elevationStep) * elevationStep; ele <= maxEle; ele += elevationStep) {
+          elevationLines.push(ele);
+        }
+        const kmLines = [];
+        for (let km = 10; km < maxKm; km += 10) {
+          kmLines.push(km);
+        }
+        const path = stage.profile.map((point, index) => {
+          const x = xForKm(point.km);
+          const y = yForEle(point.ele);
+          return `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+        }).join(" ");
+        const area = `${path} L ${width - padding.right} ${height - padding.bottom} L ${padding.left} ${height - padding.bottom} Z`;
+        const profileCities = placesAlongRoute
+          .filter((place) => (
+            place.routeKm >= stage.fromKm &&
+            place.routeKm <= stage.toKm &&
+            place.population >= citySettings.mediumThreshold
+          ))
+          .sort((a, b) => b.population - a.population)
+          .slice(0, 12)
+          .map((place) => ({
+            ...place,
+            stageKm: place.routeKm - stage.fromKm,
+            className: cityClass(place),
+          }));
+        const profilePois = poisAlongRoute
+          .filter((poi) => poi.routeKm >= stage.fromKm && poi.routeKm <= stage.toKm && poi.routeDistanceKm <= 35)
+          .sort((a, b) => a.routeDistanceKm - b.routeDistanceKm)
+          .slice(0, 8)
+          .map((poi) => ({
+            ...poi,
+            stageKm: poi.routeKm - stage.fromKm,
+          }));
+
+        chart.innerHTML = `
+          ${elevationLines.map((ele) => `
+            <line class="profileGridLine" x1="${padding.left}" y1="${yForEle(ele).toFixed(1)}" x2="${width - padding.right}" y2="${yForEle(ele).toFixed(1)}"></line>
+            <text class="profileYLabel" x="4" y="${(yForEle(ele) + 3).toFixed(1)}">${formatter.format(ele)}</text>
+          `).join("")}
+          ${kmLines.map((km) => `
+            <line class="profileKmLine" x1="${xForKm(km).toFixed(1)}" y1="${padding.top}" x2="${xForKm(km).toFixed(1)}" y2="${height - padding.bottom}"></line>
+            <text class="profileXLabel" x="${xForKm(km).toFixed(1)}" y="${height - 3}">${km}</text>
+          `).join("")}
+          <path class="profileArea" d="${area}"></path>
+          <path class="profileLine" d="${path}"></path>
+          ${profilePois.map((poi) => `
+            <line class="profilePoiTick" x1="${xForKm(poi.stageKm).toFixed(1)}" y1="${padding.top}" x2="${xForKm(poi.stageKm).toFixed(1)}" y2="${height - padding.bottom}"></line>
+            <circle class="profilePoiDot" cx="${xForKm(poi.stageKm).toFixed(1)}" cy="${height - padding.bottom - 9}" r="3"></circle>
+            <text class="profilePoiLabel" x="${xForKm(poi.stageKm).toFixed(1)}" y="${height - padding.bottom - 15}">${poi.name}</text>
+          `).join("")}
+          ${profileCities.map((place) => `
+            <line class="profileCityTick profileCityTick-${place.className}" x1="${xForKm(place.stageKm).toFixed(1)}" y1="${padding.top}" x2="${xForKm(place.stageKm).toFixed(1)}" y2="${height - padding.bottom}"></line>
+            <circle class="profileCityDot profileCityDot-${place.className}" cx="${xForKm(place.stageKm).toFixed(1)}" cy="${padding.top - 9}" r="${place.className === "large" ? 3.2 : 2.6}"></circle>
+            <text class="profileCityLabel profileCityLabel-${place.className}" x="${xForKm(place.stageKm).toFixed(1)}" y="${padding.top - 13}">${place.name}</text>
+          `).join("")}
+        `;
+      }
+
+      const calculatedStages = buildStages(segments);
+      const totalKm = calculatedStages.reduce((sum, stage) => sum + stage.km, 0);
+      const totalHm = calculatedStages.reduce((sum, stage) => sum + stage.hm, 0);
+
+      document.querySelector("#title").textContent = meta.title;
+      document.querySelector("#subtitle").textContent = meta.subtitle;
+      document.querySelector("#km").textContent = `${formatter.format(Number(totalKm.toFixed(1)))} km`;
+      document.querySelector("#hm").textContent = `${formatter.format(totalHm)} hm`;
+      document.querySelector("#stageCount").textContent = formatter.format(calculatedStages.length);
+
+      function renderStages() {
+        document.querySelector("#stages").innerHTML = calculatedStages.map((stage) => `
+          <button class="stageButton" data-stage="${stage.number}">
+            <strong>${stageTitle(stage)}</strong>
+            <span>${formatter.format(stage.km)} km · ${formatter.format(stage.hm)} hm</span>
+            <small>${stageRouteInfo(stage)}</small>
+          </button>
+        `).join("");
+      }
+
+      function cleanRegionName(name) {
+        return name
+          .replace("Trentino-Alto Adige/SÃ¼dtirol", "Trentino-Alto Adige/Südtirol")
+          .replace("Valle d'Aosta/VallÃ©e d'Aoste", "Valle d'Aosta/Vallée d'Aoste");
+      }
+
+      function regionName(feature) {
+        return cleanRegionName(feature.properties?.reg_name ?? "Region");
+      }
+
+      function pointInRing(point, ring) {
+        const [lat, lon] = point;
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+          const [xi, yi] = ring[i];
+          const [xj, yj] = ring[j];
+          const intersects = ((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi);
+          if (intersects) inside = !inside;
+        }
+        return inside;
+      }
+
+      function pointInPolygon(point, polygon) {
+        const outer = pointInRing(point, polygon[0]);
+        const inHole = polygon.slice(1).some((ring) => pointInRing(point, ring));
+        return outer && !inHole;
+      }
+
+      function pointInFeature(point, feature) {
+        const geometry = feature.geometry;
+        if (geometry.type === "Polygon") return pointInPolygon(point, geometry.coordinates);
+        if (geometry.type === "MultiPolygon") return geometry.coordinates.some((polygon) => pointInPolygon(point, polygon));
+        return false;
+      }
+
+      function routeTouchesRegion(feature) {
+        const sampleStride = Math.max(1, Math.floor(points.length / 1400));
+        return points.some((point, index) => index % sampleStride === 0 && pointInFeature(point, feature));
+      }
+
+      function distancePointKm(a, b) {
+        return distanceKm([a.lat, a.lon], [b.lat, b.lon]);
+      }
+
+      function routeBoundsWithPadding(routePoints, paddingDegrees = 0.08) {
+        const lats = routePoints.map(([lat]) => lat);
+        const lons = routePoints.map(([, lon]) => lon);
+        return {
+          minLat: Math.min(...lats) - paddingDegrees,
+          maxLat: Math.max(...lats) + paddingDegrees,
+          minLon: Math.min(...lons) - paddingDegrees,
+          maxLon: Math.max(...lons) + paddingDegrees,
+        };
+      }
+
+      function isInsideBounds(place, bounds) {
+        return place.lat >= bounds.minLat && place.lat <= bounds.maxLat && place.lon >= bounds.minLon && place.lon <= bounds.maxLon;
+      }
+
+      function gridKey(lat, lon, cellSize) {
+        return `${Math.floor(lat / cellSize)}:${Math.floor(lon / cellSize)}`;
+      }
+
+      function buildRouteGrid(routeSamples, cellSize = 0.08) {
+        const grid = new Map();
+        for (const sample of routeSamples) {
+          const item = { lat: sample.point[0], lon: sample.point[1], routeKm: sample.km };
+          const key = gridKey(item.lat, item.lon, cellSize);
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(item);
+        }
+        return { grid, cellSize };
+      }
+
+      function nearestRouteSample(place, routeGrid) {
+        const latCell = Math.floor(place.lat / routeGrid.cellSize);
+        const lonCell = Math.floor(place.lon / routeGrid.cellSize);
+        let nearest = { distanceKm: Infinity, routeKm: null };
+        for (let dLat = -1; dLat <= 1; dLat += 1) {
+          for (let dLon = -1; dLon <= 1; dLon += 1) {
+            const samples = routeGrid.grid.get(`${latCell + dLat}:${lonCell + dLon}`) ?? [];
+            for (const sample of samples) {
+              const distance = distancePointKm(place, sample);
+              if (distance < nearest.distanceKm) {
+                nearest = { distanceKm: distance, routeKm: sample.routeKm };
+              }
+            }
+          }
+        }
+        return nearest;
+      }
+
+      const clickableRouteGrid = buildRouteGrid(resampleByDistance(segments, 0.25), 0.08);
+
+      function stageForRouteKm(routeKm) {
+        return calculatedStages.find((stage) => routeKm >= stage.fromKm && routeKm <= stage.toKm) ?? calculatedStages.at(-1);
+      }
+
+      function placeKind(place) {
+        if (place.featureCode === "PPLC") return "Hauptstadt";
+        if (place.featureCode === "PPLA") return "Regionshauptstadt";
+        if (place.population >= 100000) return "Großstadt";
+        if (place.population >= 20000) return "Stadt";
+        if (place.population >= 2000) return "Ort";
+        return "Ortschaft";
+      }
+
+      function filterPlacesAlongRoute(places, routeSegments) {
+        const bounds = routeBoundsWithPadding(points);
+        const routeGrid = buildRouteGrid(resampleByDistance(routeSegments, 1));
+        return places
+          .filter((place) => isInsideBounds(place, bounds))
+          .map((place) => {
+            const nearest = nearestRouteSample(place, routeGrid);
+            return { ...place, routeDistanceKm: nearest.distanceKm, routeKm: nearest.routeKm };
+          })
+          .filter((place) => (
+            place.routeDistanceKm <= 3.5 &&
+            (place.population >= 500 || ["PPLC", "PPLA", "PPLA2", "PPLA3"].includes(place.featureCode))
+          ))
+          .sort((a, b) => b.population - a.population)
+          .slice(0, 650);
+      }
+
+      function riverName(feature) {
+        return feature.properties?.name ?? "";
+      }
+
+      function riverImportance(feature) {
+        return Number(feature.properties?.scalerank ?? 99);
+      }
+
+      function riverCoordinateLines(feature) {
+        const geometry = feature.geometry;
+        if (!geometry) return [];
+        if (geometry.type === "LineString") return [geometry.coordinates];
+        if (geometry.type === "MultiLineString") return geometry.coordinates;
+        return [];
+      }
+
+      function riverCandidatePoints(feature) {
+        return riverCoordinateLines(feature).flatMap((line) => {
+          const stride = Math.max(1, Math.floor(line.length / 80));
+          return line
+            .filter((_, index) => index % stride === 0)
+            .map(([lon, lat]) => ({ lat, lon }));
+        });
+      }
+
+      function filterRiversAlongRoute(rivers, routeSegments) {
+        const bounds = routeBoundsWithPadding(points, 0.28);
+        const routeGrid = buildRouteGrid(resampleByDistance(routeSegments, 2), 0.12);
+        return rivers.features
+          .filter((feature) => riverName(feature) && riverImportance(feature) <= 11)
+          .map((feature) => {
+            const candidates = riverCandidatePoints(feature).filter((point) => isInsideBounds(point, bounds));
+            if (!candidates.length) return { feature, routeDistanceKm: Infinity };
+            const nearest = candidates.reduce((best, point) => {
+              const sample = nearestRouteSample(point, routeGrid);
+              return sample.distanceKm < best.distanceKm ? sample : best;
+            }, { distanceKm: Infinity, routeKm: null });
+            return { feature, routeDistanceKm: nearest.distanceKm };
+          })
+          .filter((entry) => entry.routeDistanceKm <= 12)
+          .sort((a, b) => riverImportance(a.feature) - riverImportance(b.feature))
+          .slice(0, 80)
+          .map((entry) => entry.feature);
+      }
+
+      function poiCoordinatePoints(poi) {
+        if (poi.geometry?.type === "LineString") {
+          return poi.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }));
+        }
+        return [{ lat: poi.lat, lon: poi.lon }];
+      }
+
+      function enrichPoisAlongRoute(pois, routeSegments) {
+        const routeGrid = buildRouteGrid(resampleByDistance(routeSegments, 1), 0.35);
+        return pois.map((poi) => {
+          const nearest = poiCoordinatePoints(poi).reduce((best, point) => {
+            const sample = nearestRouteSample(point, routeGrid);
+            return sample.distanceKm < best.distanceKm ? sample : best;
+          }, { distanceKm: Infinity, routeKm: null });
+          return { ...poi, routeDistanceKm: nearest.distanceKm, routeKm: nearest.routeKm };
+        });
+      }
+
+      function stageRegions(stage) {
+        const stride = Math.max(1, Math.floor(stage.points.length / 80));
+        return touchedRegions
+          .filter((feature) => stage.points.some((point, index) => index % stride === 0 && pointInFeature(point, feature)))
+          .map(regionName);
+      }
+
+      function stageTitle(stage) {
+        const regions = stageRegions(stage).slice(0, 3);
+        return [`Etappe ${stage.number}`, ...regions].join(" - ");
+      }
+
+      function stageRouteInfo(stage) {
+        const cities = placesAlongRoute
+          .filter((place) => place.routeKm >= stage.fromKm && place.routeKm <= stage.toKm && place.population >= 100000)
+          .map((place) => ({ name: place.name, routeKm: place.routeKm }));
+        const pois = poisAlongRoute
+          .filter((poi) => poi.routeKm >= stage.fromKm && poi.routeKm <= stage.toKm && poi.routeDistanceKm <= 35)
+          .map((poi) => ({ name: poi.name, routeKm: poi.routeKm }));
+        const highlights = [...cities, ...pois]
+          .sort((a, b) => a.routeKm - b.routeKm)
+          .slice(0, 6)
+          .map((item) => item.name);
+        return highlights.length ? highlights.join(" - ") : "Keine großen Städte oder POIs in diesem Abschnitt";
+      }
+
+      const map = L.map("map", { zoomControl: false }).setView([42.8, 12.6], 6);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap-Mitwirkende",
+        maxZoom: 18,
+      }).addTo(map);
+
+      const latLngSegments = segments.map((segment) => segment.map(([lat, lon]) => [lat, lon]));
+      const latLngs = points.map(([lat, lon]) => [lat, lon]);
+      const lines = latLngSegments.map((latLngs) => L.polyline(latLngs, {
+        color: "#394842",
+        weight: 2.6,
+        opacity: 0.72,
+        className: "routeLine",
+        lineJoin: "round",
+      }).addTo(map));
+      let activeStageLine = null;
+      let selectedStage = null;
+      const touchedRegions = regionsGeoJson.features.filter(routeTouchesRegion);
+
+      const regionLayer = L.geoJSON({
+        type: "FeatureCollection",
+        features: touchedRegions,
+      }, {
+        style: {
+          color: "#12695f",
+          fillColor: "#1c8c7f",
+          fillOpacity: 0.08,
+          opacity: 0.85,
+          weight: 1.2,
+        },
+        onEachFeature(feature, layer) {
+          const name = regionName(feature);
+          layer.bindTooltip(name, { sticky: true });
+          layer.on({
+            mouseover() {
+              layer.setStyle({ fillOpacity: 0.16, weight: 2 });
+            },
+            mouseout() {
+              regionLayer.resetStyle(layer);
+            },
+          });
+        },
+      }).addTo(map);
+      regionLayer.bringToBack();
+
+      const riversAlongRoute = filterRiversAlongRoute(riversGeoJson, segments);
+      const riverLayer = L.geoJSON({
+        type: "FeatureCollection",
+        features: riversAlongRoute,
+      }, {
+        style(feature) {
+          const importance = riverImportance(feature);
+          return {
+            color: "#2563eb",
+            opacity: 0.74,
+            weight: Math.max(1.4, 3.4 - importance * 0.18),
+            lineCap: "round",
+            lineJoin: "round",
+          };
+        },
+        onEachFeature(feature, layer) {
+          layer.bindTooltip(riverName(feature), { sticky: true });
+          layer.on({
+            mouseover() {
+              layer.setStyle({ color: "#0284c7", opacity: 0.95, weight: 3.4 });
+              layer.bringToFront();
+            },
+            mouseout() {
+              riverLayer.resetStyle(layer);
+              lines.forEach((line) => line.bringToFront());
+              bringPriorityPlacesToFront();
+              bringPoisToFront();
+            },
+          });
+        },
+      }).addTo(map);
+      riverLayer.bringToBack();
+      regionLayer.bringToBack();
+
+      const placesAlongRoute = filterPlacesAlongRoute(placesData.places, segments);
+      const poisAlongRoute = enrichPoisAlongRoute(tourismPois.pois, segments);
+      const placeLayer = L.layerGroup(placesAlongRoute.map((place) => {
+        const placeClass = cityClass(place);
+        const isLabeledCity = placeClass === "large" || placeClass === "medium";
+        const radius = placeClass === "large" ? 7 : placeClass === "medium" ? 5.4 : place.population >= 5000 ? 4.5 : 3.5;
+        const marker = L.circleMarker([place.lat, place.lon], {
+          radius,
+          color: placeClass === "large" ? "#155e75" : placeClass === "medium" ? "#7c3aed" : "#6f2431",
+          fillColor: placeClass === "large" ? "#0ea5b7" : placeClass === "medium" ? "#a78bfa" : "#d33f49",
+          fillOpacity: place.population >= 20000 ? 0.76 : 0.48,
+          opacity: 0.9,
+          weight: isLabeledCity ? 1.4 : 1,
+          isPriorityPlace: isLabeledCity,
+          cityClass: placeClass,
+          place,
+        });
+        const population = place.population ? `${formatter.format(place.population)} Ew.` : "Einwohner unbekannt";
+        marker.bindTooltip(
+          isLabeledCity ? place.name : `${place.name}<br>${placeKind(place)} · ${population}<br>${place.routeDistanceKm.toFixed(1)} km von der Route`,
+          {
+            className: isLabeledCity ? `cityNameLabel cityNameLabel-${placeClass}` : "",
+            direction: "top",
+            offset: [0, -4],
+            permanent: isLabeledCity,
+            sticky: !isLabeledCity,
+          },
+        );
+        return marker;
+      })).addTo(map);
+      const bringPriorityPlacesToFront = () => {
+        placeLayer.eachLayer((layer) => {
+          if (layer.options.isPriorityPlace) layer.bringToFront();
+        });
+      };
+      const updateCityLabelVisibility = () => {
+        const showMediumLabels = map.getZoom() >= citySettings.mediumZoom;
+        placeLayer.eachLayer((layer) => {
+          if (layer.options.cityClass === "large") {
+            layer.openTooltip();
+          } else if (layer.options.cityClass === "medium") {
+            if (showMediumLabels) {
+              layer.openTooltip();
+            } else {
+              layer.closeTooltip();
+            }
+          }
+        });
+      };
+      const updateCityStyles = () => {
+        placeLayer.eachLayer((layer) => {
+          const place = layer.options.place;
+          const placeClass = cityClass(place);
+          const isLabeledCity = placeClass === "large" || placeClass === "medium";
+          layer.options.cityClass = placeClass;
+          layer.options.isPriorityPlace = isLabeledCity;
+          layer.setStyle({
+            radius: placeClass === "large" ? 7 : placeClass === "medium" ? 5.4 : place.population >= 5000 ? 4.5 : 3.5,
+            color: placeClass === "large" ? "#155e75" : placeClass === "medium" ? "#7c3aed" : "#6f2431",
+            fillColor: placeClass === "large" ? "#0ea5b7" : placeClass === "medium" ? "#a78bfa" : "#d33f49",
+            fillOpacity: place.population >= 20000 ? 0.76 : 0.48,
+            weight: isLabeledCity ? 1.4 : 1,
+          });
+          const population = place.population ? `${formatter.format(place.population)} Ew.` : "Einwohner unbekannt";
+          layer.unbindTooltip();
+          layer.bindTooltip(
+            isLabeledCity ? place.name : `${place.name}<br>${placeKind(place)} · ${population}<br>${place.routeDistanceKm.toFixed(1)} km von der Route`,
+            {
+              className: isLabeledCity ? `cityNameLabel cityNameLabel-${placeClass}` : "",
+              direction: "top",
+              offset: [0, -4],
+              permanent: isLabeledCity,
+              sticky: !isLabeledCity,
+            },
+          );
+        });
+        bringPriorityPlacesToFront();
+        updateCityLabelVisibility();
+        if (selectedStage) renderProfile(selectedStage);
+      };
+      placeLayer.eachLayer((layer) => layer.bringToFront());
+      bringPriorityPlacesToFront();
+      updateCityLabelVisibility();
+
+      function googleImageSearchUrl(query) {
+        return `https://www.google.com/search?udm=2&q=${encodeURIComponent(query)}`;
+      }
+
+      function poiTooltip(poi) {
+        return `<strong>${poi.name}</strong><br>${poi.type}`;
+      }
+
+      function poiPopup(poi) {
+        return `<strong>${poi.name}</strong><br>${poi.type}<br>${poi.note}<br><a href="${googleImageSearchUrl(poi.name)}" target="_blank" rel="noopener noreferrer">Bilder suchen</a>`;
+      }
+
+      function bindPoiInteractions(layer, poi) {
+        layer.bindTooltip(poiTooltip(poi), {
+          className: "poiTooltip",
+          direction: "top",
+          offset: [0, -5],
+          sticky: true,
+        });
+        layer.bindPopup(poiPopup(poi), {
+          className: "poiPopup",
+          maxWidth: 260,
+        });
+      }
+
+      function poiTrackLatLngs(poi) {
+        if (poi.geometry?.type !== "LineString") return null;
+        return poi.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+      }
+
+      const tourismLayer = L.layerGroup(poisAlongRoute.flatMap((poi) => {
+        const trackLatLngs = poiTrackLatLngs(poi);
+        if (trackLatLngs) {
+          const casing = L.polyline(trackLatLngs, {
+            color: "#b91c1c",
+            weight: 7,
+            opacity: 0.92,
+            lineCap: "round",
+            lineJoin: "round",
+          });
+          const track = L.polyline(trackLatLngs, {
+            color: "#fbbf24",
+            weight: 4,
+            opacity: 0.96,
+            lineCap: "round",
+            lineJoin: "round",
+          });
+          bindPoiInteractions(track, poi);
+          bindPoiInteractions(casing, poi);
+          return [casing, track];
+        }
+
+        const marker = L.circleMarker([poi.lat, poi.lon], {
+          radius: 7,
+          color: "#92400e",
+          fillColor: "#fbbf24",
+          fillOpacity: 0.86,
+          opacity: 1,
+          weight: 1.6,
+        });
+        bindPoiInteractions(marker, poi);
+        return [marker];
+      })).addTo(map);
+      const bringPoisToFront = () => {
+        tourismLayer.eachLayer((layer) => layer.bringToFront());
+      };
+      tourismLayer.eachLayer((layer) => layer.bringToFront());
+      L.control.layers(null, {
+        "Regionen": regionLayer,
+        "Flüsse": riverLayer,
+        "Städte & Orte": placeLayer,
+        "Touristische POIs": tourismLayer,
+      }, {
+        collapsed: false,
+        position: "topright",
+      }).addTo(map);
+
+      L.circleMarker(latLngs[0], {
+        radius: 6,
+        color: "#0f766e",
+        fillColor: "#0f766e",
+        fillOpacity: 1,
+      }).bindTooltip("Start EV5 Italien").addTo(map);
+
+      L.circleMarker(latLngs.at(-1), {
+        radius: 6,
+        color: "#b42318",
+        fillColor: "#b42318",
+        fillOpacity: 1,
+      }).bindTooltip("Südliches Ende EV7").addTo(map);
+
+      const bounds = L.latLngBounds(lines.flatMap((line) => line.getLatLngs()));
+      function focusFullRoute() {
+        if (activeStageLine) {
+          activeStageLine.remove();
+          activeStageLine = null;
+        }
+        document.querySelectorAll(".stageButton").forEach((button) => button.classList.remove("active"));
+        renderProfile(null);
+        map.fitBounds(bounds, { padding: [36, 36] });
+      }
+
+      map.fitBounds(bounds, { padding: [36, 36] });
+      renderStages();
+      map.on("zoomend", updateCityLabelVisibility);
+
+      function selectStage(stageNumber) {
+        const stage = calculatedStages.find((item) => item.number === stageNumber);
+        if (!stage) return;
+        selectedStage = stage;
+
+        document.querySelectorAll(".stageButton").forEach((button) => {
+          button.classList.toggle("active", Number(button.dataset.stage) === stageNumber);
+        });
+        document.querySelector(`.stageButton[data-stage="${stageNumber}"]`)?.scrollIntoView({
+          block: "nearest",
+          behavior: "smooth",
+        });
+
+        if (activeStageLine) activeStageLine.remove();
+        activeStageLine = L.polyline(stage.points.map(([lat, lon]) => [lat, lon]), {
+          color: "#d33f49",
+          weight: 6,
+          opacity: 1,
+          className: "routeLine",
+          lineJoin: "round",
+        }).addTo(map);
+        activeStageLine.on("click", () => selectStage(stage.number));
+        activeStageLine.bringToFront();
+        placeLayer.eachLayer((place) => place.bringToFront());
+        bringPriorityPlacesToFront();
+        bringPoisToFront();
+        map.fitBounds(activeStageLine.getBounds(), { padding: [54, 54] });
+        renderProfile(stage);
+      }
+
+      function selectStageFromRouteClick(event) {
+        const nearest = nearestRouteSample({ lat: event.latlng.lat, lon: event.latlng.lng }, clickableRouteGrid);
+        const stage = stageForRouteKm(nearest.routeKm);
+        if (stage) selectStage(stage.number);
+      }
+
+      lines.forEach((line) => line.on("click", selectStageFromRouteClick));
+
+      document.querySelector("#stages").addEventListener("click", (event) => {
+        const button = event.target.closest(".stageButton");
+        if (!button) return;
+        selectStage(Number(button.dataset.stage));
+      });
+
+      document.querySelector("#largeCityThreshold").addEventListener("change", (event) => {
+        citySettings.largeThreshold = Number(event.target.value);
+        updateCityStyles();
+      });
+      document.querySelector("#mediumCityThreshold").addEventListener("change", (event) => {
+        citySettings.mediumThreshold = Number(event.target.value);
+        updateCityStyles();
+      });
+      document.querySelector("#mediumCityZoom").addEventListener("change", (event) => {
+        citySettings.mediumZoom = Number(event.target.value);
+        updateCityLabelVisibility();
+      });
+
+      document.querySelector("#routeFocus").addEventListener("click", focusFullRoute);
+    </script>
+  </body>
+</html>

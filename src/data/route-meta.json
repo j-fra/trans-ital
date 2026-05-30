@@ -1,0 +1,423 @@
+{
+  "title": "Trans Italia",
+  "subtitle": "EV5 bis Rom, danach EV7 Richtung Süden",
+  "generatedAt": "2026-05-15T10:20:58.979Z",
+  "sources": [
+    {
+      "file": "data/source/ev5-full.gpx",
+      "route": "EuroVelo 5",
+      "from": 49,
+      "to": 65
+    },
+    {
+      "file": "data/source/ev7-full.gpx",
+      "route": "EuroVelo 7",
+      "from": 117,
+      "to": 138
+    }
+  ],
+  "totals": {
+    "km": 1873.8,
+    "hm": 52162,
+    "points": 22594,
+    "stages": 39,
+    "segments": 39
+  },
+  "stages": [
+    {
+      "id": "eurovelo5-49",
+      "route": "EuroVelo 5",
+      "sourceStage": 49,
+      "name": "49: Fidenza – Fornovo (UNDER_DEVELOPMENT)",
+      "pointCount": 175,
+      "km": 28.6,
+      "hm": 369
+    },
+    {
+      "id": "eurovelo5-50",
+      "route": "EuroVelo 5",
+      "sourceStage": 50,
+      "name": "50: Fornovo – Passo della Cisa (UNDER_DEVELOPMENT)",
+      "pointCount": 400,
+      "km": 42.5,
+      "hm": 1746
+    },
+    {
+      "id": "eurovelo5-51",
+      "route": "EuroVelo 5",
+      "sourceStage": 51,
+      "name": "51: Passo della Cisa – Pontremoli (DEVELOPED)",
+      "pointCount": 552,
+      "km": 20.4,
+      "hm": 878
+    },
+    {
+      "id": "eurovelo5-52",
+      "route": "EuroVelo 5",
+      "sourceStage": 52,
+      "name": "52: Pontremoli – Aulla (PLANNING)",
+      "pointCount": 379,
+      "km": 23.1,
+      "hm": 440
+    },
+    {
+      "id": "eurovelo5-53",
+      "route": "EuroVelo 5",
+      "sourceStage": 53,
+      "name": "53: Aulla – Sarzana (UNDER_DEVELOPMENT)",
+      "pointCount": 816,
+      "km": 28.2,
+      "hm": 1554
+    },
+    {
+      "id": "eurovelo5-54",
+      "route": "EuroVelo 5",
+      "sourceStage": 54,
+      "name": "54: Sarzana – Pietrasanta (UNDER_DEVELOPMENT)",
+      "pointCount": 778,
+      "km": 42.7,
+      "hm": 1136
+    },
+    {
+      "id": "eurovelo5-55",
+      "route": "EuroVelo 5",
+      "sourceStage": 55,
+      "name": "55: Pietrasanta – Valpromaro (UNDER_DEVELOPMENT)",
+      "pointCount": 283,
+      "km": 19.7,
+      "hm": 403
+    },
+    {
+      "id": "eurovelo5-56",
+      "route": "EuroVelo 5",
+      "sourceStage": 56,
+      "name": "56: Valpromaro – Lucca (DEVELOPED)",
+      "pointCount": 314,
+      "km": 16.8,
+      "hm": 299
+    },
+    {
+      "id": "eurovelo5-57",
+      "route": "EuroVelo 5",
+      "sourceStage": 57,
+      "name": "57: Lucca – San Miniato (DEVELOPED)",
+      "pointCount": 735,
+      "km": 54.7,
+      "hm": 467
+    },
+    {
+      "id": "eurovelo5-58",
+      "route": "EuroVelo 5",
+      "sourceStage": 58,
+      "name": "58: San Miniato – San Gimignano (PLANNING)",
+      "pointCount": 882,
+      "km": 61,
+      "hm": 1276
+    },
+    {
+      "id": "eurovelo5-59",
+      "route": "EuroVelo 5",
+      "sourceStage": 59,
+      "name": "59: San Gimignano – Sienna (DEVELOPED)",
+      "pointCount": 879,
+      "km": 49.6,
+      "hm": 967
+    },
+    {
+      "id": "eurovelo5-60",
+      "route": "EuroVelo 5",
+      "sourceStage": 60,
+      "name": "60: Sienna – San Quirico d'Orcia (DEVELOPED)",
+      "pointCount": 892,
+      "km": 54.9,
+      "hm": 950
+    },
+    {
+      "id": "eurovelo5-61",
+      "route": "EuroVelo 5",
+      "sourceStage": 61,
+      "name": "61: San Quirico d'Orcia – Acquapendente (DEVELOPED)",
+      "pointCount": 1080,
+      "km": 67.1,
+      "hm": 1556
+    },
+    {
+      "id": "eurovelo5-62",
+      "route": "EuroVelo 5",
+      "sourceStage": 62,
+      "name": "62: Acquapendente – Viterbo (UNDER_DEVELOPMENT)",
+      "pointCount": 374,
+      "km": 57,
+      "hm": 889
+    },
+    {
+      "id": "eurovelo5-63",
+      "route": "EuroVelo 5",
+      "sourceStage": 63,
+      "name": "63: Viterbo – Mazzano Romano (UNDER_DEVELOPMENT)",
+      "pointCount": 345,
+      "km": 53,
+      "hm": 722
+    },
+    {
+      "id": "eurovelo5-64",
+      "route": "EuroVelo 5",
+      "sourceStage": 64,
+      "name": "64: Mazzano Romano – Castel Giubileo (PLANNING)",
+      "pointCount": 274,
+      "km": 37.8,
+      "hm": 634
+    },
+    {
+      "id": "eurovelo5-65",
+      "route": "EuroVelo 5",
+      "sourceStage": 65,
+      "name": "65: Castel Giubileo – Rome (DEVELOPED)",
+      "pointCount": 136,
+      "km": 20.4,
+      "hm": 111
+    },
+    {
+      "id": "eurovelo7-117",
+      "route": "EuroVelo 7",
+      "sourceStage": 117,
+      "name": "117: Rome – Frattocchie (DEVELOPED)",
+      "pointCount": 54,
+      "km": 17.1,
+      "hm": 204
+    },
+    {
+      "id": "eurovelo7-118",
+      "route": "EuroVelo 7",
+      "sourceStage": 118,
+      "name": "118: Frattocchie – Velletri (UNDER_DEVELOPMENT)",
+      "pointCount": 247,
+      "km": 20.3,
+      "hm": 525
+    },
+    {
+      "id": "eurovelo7-119",
+      "route": "EuroVelo 7",
+      "sourceStage": 119,
+      "name": "119: Velletri – Latina (UNDER_DEVELOPMENT)",
+      "pointCount": 507,
+      "km": 44.9,
+      "hm": 344
+    },
+    {
+      "id": "eurovelo7-120",
+      "route": "EuroVelo 7",
+      "sourceStage": 120,
+      "name": "120: Latina – San Felice Circeo (UNDER_DEVELOPMENT)",
+      "pointCount": 161,
+      "km": 41.1,
+      "hm": 126
+    },
+    {
+      "id": "eurovelo7-121",
+      "route": "EuroVelo 7",
+      "sourceStage": 121,
+      "name": "121: San Felice Circeo – Sperlonga (UNDER_DEVELOPMENT)",
+      "pointCount": 274,
+      "km": 36.1,
+      "hm": 138
+    },
+    {
+      "id": "eurovelo7-122",
+      "route": "EuroVelo 7",
+      "sourceStage": 122,
+      "name": "122: Sperlonga – Minturno (UNDER_DEVELOPMENT)",
+      "pointCount": 584,
+      "km": 46.3,
+      "hm": 1127
+    },
+    {
+      "id": "eurovelo7-123",
+      "route": "EuroVelo 7",
+      "sourceStage": 123,
+      "name": "123: Minturno – Napoli (UNDER_DEVELOPMENT)",
+      "pointCount": 725,
+      "km": 83.8,
+      "hm": 599
+    },
+    {
+      "id": "eurovelo7-124",
+      "route": "EuroVelo 7",
+      "sourceStage": 124,
+      "name": "124: Napoli – Sorrento (UNDER_DEVELOPMENT)",
+      "pointCount": 608,
+      "km": 47.9,
+      "hm": 1311
+    },
+    {
+      "id": "eurovelo7-125",
+      "route": "EuroVelo 7",
+      "sourceStage": 125,
+      "name": "125: Sorrento – Salerno (UNDER_DEVELOPMENT)",
+      "pointCount": 2239,
+      "km": 77.6,
+      "hm": 9607
+    },
+    {
+      "id": "eurovelo7-126",
+      "route": "EuroVelo 7",
+      "sourceStage": 126,
+      "name": "126: Salerno – Agropoli (UNDER_DEVELOPMENT)",
+      "pointCount": 179,
+      "km": 44.4,
+      "hm": 117
+    },
+    {
+      "id": "eurovelo7-127",
+      "route": "EuroVelo 7",
+      "sourceStage": 127,
+      "name": "127: Agropoli – Ascea (UNDER_DEVELOPMENT)",
+      "pointCount": 756,
+      "km": 60.1,
+      "hm": 1999
+    },
+    {
+      "id": "eurovelo7-128",
+      "route": "EuroVelo 7",
+      "sourceStage": 128,
+      "name": "128: Ascea – Sapri (UNDER_DEVELOPMENT)",
+      "pointCount": 797,
+      "km": 69.1,
+      "hm": 1948
+    },
+    {
+      "id": "eurovelo7-129",
+      "route": "EuroVelo 7",
+      "sourceStage": 129,
+      "name": "129: Sapri – Laino Castello (DEVELOPED)",
+      "pointCount": 1255,
+      "km": 72.6,
+      "hm": 2836
+    },
+    {
+      "id": "eurovelo7-130",
+      "route": "EuroVelo 7",
+      "sourceStage": 130,
+      "name": "130: Laino Castello – Firmo (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 595,
+      "km": 62,
+      "hm": 2098
+    },
+    {
+      "id": "eurovelo7-131",
+      "route": "EuroVelo 7",
+      "sourceStage": 131,
+      "name": "131: Firmo – Bisignano (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 518,
+      "km": 70.6,
+      "hm": 1587
+    },
+    {
+      "id": "eurovelo7-132",
+      "route": "EuroVelo 7",
+      "sourceStage": 132,
+      "name": "132: Bisignano – Campo San Lorenzo (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 506,
+      "km": 50,
+      "hm": 1938
+    },
+    {
+      "id": "eurovelo7-133",
+      "route": "EuroVelo 7",
+      "sourceStage": 133,
+      "name": "133: Campo San Lorenzo – Trepidò Sottano (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 424,
+      "km": 51.2,
+      "hm": 1395
+    },
+    {
+      "id": "eurovelo7-134",
+      "route": "EuroVelo 7",
+      "sourceStage": 134,
+      "name": "134: Trepidò Sottano – Taverna (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 420,
+      "km": 41.9,
+      "hm": 1434
+    },
+    {
+      "id": "eurovelo7-135",
+      "route": "EuroVelo 7",
+      "sourceStage": 135,
+      "name": "135: Taverna – Girifalco (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 760,
+      "km": 69.7,
+      "hm": 3259
+    },
+    {
+      "id": "eurovelo7-136",
+      "route": "EuroVelo 7",
+      "sourceStage": 136,
+      "name": "136: Girifalco – Serra San Bruno (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 408,
+      "km": 47.9,
+      "hm": 1416
+    },
+    {
+      "id": "eurovelo7-137",
+      "route": "EuroVelo 7",
+      "sourceStage": 137,
+      "name": "137: Serra San Bruno – Cittanova (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 527,
+      "km": 56,
+      "hm": 1493
+    },
+    {
+      "id": "eurovelo7-138",
+      "route": "EuroVelo 7",
+      "sourceStage": 138,
+      "name": "138: Cittanova – Reggio Calabria (DEVELOPED_WITH_SIGNS)",
+      "pointCount": 756,
+      "km": 85.7,
+      "hm": 2264
+    }
+  ],
+  "regions": [
+    "Trentino-Südtirol",
+    "Venetien",
+    "Lombardei",
+    "Emilia-Romagna",
+    "Toskana",
+    "Umbrien",
+    "Latium",
+    "Kampanien",
+    "Basilikata",
+    "Apulien"
+  ],
+  "highlights": [
+    {
+      "name": "Bolzano / Bozen",
+      "type": "Stadt",
+      "note": "Alpenstadt und Einstieg in den italienischen Abschnitt."
+    },
+    {
+      "name": "Lucca",
+      "type": "Stadt",
+      "note": "Historisches Zentrum am nördlichen EV5-Abschnitt."
+    },
+    {
+      "name": "Siena",
+      "type": "Stadt",
+      "note": "Toskana-Klassiker auf dem Weg nach Rom."
+    },
+    {
+      "name": "Rom",
+      "type": "Etappenknoten",
+      "note": "Wechsel von EV5 auf EV7."
+    },
+    {
+      "name": "Neapel / Kampanien",
+      "type": "Region",
+      "note": "Südlicher EV7-Korridor Richtung Kalabrien."
+    },
+    {
+      "name": "Reggio Calabria",
+      "type": "Zielraum",
+      "note": "Südliches Ende der ersten EV7-Planungsversion."
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "categories": [
+    {
+      "id": "tourism",
+      "name": "Touristische POIs"
+    }
+  ],
+  "pois": [
+    {
+      "id": "lago-di-bolsena",
+      "name": "Lago di Bolsena",
+      "category": "tourism",
+      "type": "See",
+      "lat": 42.5903,
+      "lon": 11.93,
+      "note": "Großer Vulkansee in Latium nahe der EV5/Via-Francigena-Achse."
+    },
+    {
+      "id": "gladiator-elysian-fields-pienza",
+      "name": "Gladiator: Elysian Fields",
+      "category": "tourism",
+      "type": "Film-Drehort",
+      "lat": 43.0725,
+      "lon": 11.66777,
+      "note": "Drehort der legendären Maximus-/Elysium-Feldszene südlich von Pienza an der Strada di Terrapille.",
+      "source": "OpenStreetMap/Mapcarta node 13200387607; GladiatorPienza.com; Montepulciano.com"
+    },
+    {
+      "id": "etna",
+      "name": "Ätna",
+      "category": "tourism",
+      "type": "Vulkan",
+      "lat": 37.751,
+      "lon": 14.9934,
+      "note": "Aktiver Vulkan auf Sizilien und einer der markantesten Naturpunkte Süditaliens."
+    },
+    {
+      "id": "passo-della-cisa",
+      "name": "Passo della Cisa",
+      "category": "tourism",
+      "type": "Pass",
+      "lat": 44.4727,
+      "lon": 9.9301,
+      "note": "Apenninpass zwischen Emilia-Romagna und Toskana, wichtiger Anstiegs- und Übergangspunkt auf dem EV5."
+    },
+    {
+      "id": "duomo-di-fidenza",
+      "name": "Duomo di Fidenza",
+      "category": "tourism",
+      "type": "Via-Francigena-Ort",
+      "lat": 44.8666,
+      "lon": 10.0619,
+      "note": "Romanischer Dom an der Via Francigena und starker kulturhistorischer Marker am nördlichen EV5-Abschnitt."
+    },
+    {
+      "id": "mura-di-lucca",
+      "name": "Mura di Lucca",
+      "category": "tourism",
+      "type": "Historische Stadtmauer",
+      "lat": 43.843,
+      "lon": 10.505,
+      "note": "Erhaltene Renaissance-Stadtmauer mit Promenade rund um die Altstadt, besonders passend als Fahrrad-POI.",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [10.4976, 43.8462],
+          [10.5014, 43.8492],
+          [10.5075, 43.8489],
+          [10.5122, 43.8467],
+          [10.5133, 43.8417],
+          [10.5101, 43.8381],
+          [10.5035, 43.8377],
+          [10.4981, 43.8401],
+          [10.4959, 43.8435],
+          [10.4976, 43.8462]
+        ]
+      }
+    },
+    {
+      "id": "orvieto",
+      "name": "Orvieto",
+      "category": "tourism",
+      "type": "Historische Stadt",
+      "lat": 42.7185,
+      "lon": 12.1107,
+      "note": "Spektakuläre Tuffsteinstadt in Umbrien, guter Zwischenmarker zwischen Bolsena und Rom."
+    },
+    {
+      "id": "val-d-orcia",
+      "name": "Val d'Orcia",
+      "category": "tourism",
+      "type": "UNESCO-Landschaft",
+      "lat": 43.067,
+      "lon": 11.55,
+      "note": "UNESCO-Kulturlandschaft südlich von Siena mit Pienza, San Quirico d'Orcia und ikonischer Hügellandschaft."
+    },
+    {
+      "id": "pienza",
+      "name": "Pienza",
+      "category": "tourism",
+      "type": "Historische Stadt",
+      "lat": 43.0786,
+      "lon": 11.6789,
+      "note": "Renaissancestadt im Val d'Orcia, idealer kulturhistorischer Bezugspunkt nahe der Route."
+    },
+    {
+      "id": "via-appia-antica",
+      "name": "Via Appia Antica",
+      "category": "tourism",
+      "type": "Römerstraße",
+      "lat": 41.858,
+      "lon": 12.516,
+      "note": "Antike Straße südöstlich von Rom, symbolischer Übergang vom Rom-Ziel in den süditalienischen Abschnitt.",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [12.5012, 41.8739],
+          [12.5064, 41.8669],
+          [12.5128, 41.8586],
+          [12.5187, 41.8509],
+          [12.5268, 41.8402],
+          [12.5356, 41.8295],
+          [12.5458, 41.8178]
+        ]
+      }
+    },
+    {
+      "id": "reggia-di-caserta",
+      "name": "Reggia di Caserta",
+      "category": "tourism",
+      "type": "UNESCO-Schloss",
+      "lat": 41.0732,
+      "lon": 14.3277,
+      "note": "Monumentaler Königspalast in Kampanien, starker Kulturmarker nördlich von Neapel."
+    },
+    {
+      "id": "paestum",
+      "name": "Paestum",
+      "category": "tourism",
+      "type": "Archäologische Stätte",
+      "lat": 40.4214,
+      "lon": 15.0055,
+      "note": "Griechisch-römische Tempelanlage südlich von Salerno nahe der EV7-Küstenroute."
+    },
+    {
+      "id": "pompeii",
+      "name": "Pompeii",
+      "category": "tourism",
+      "type": "Archäologische Stätte",
+      "lat": 40.751,
+      "lon": 14.486,
+      "note": "UNESCO-Welterbe und einer der wichtigsten antiken Orte Kampaniens nahe Neapel."
+    },
+    {
+      "id": "vesuvio",
+      "name": "Vesuvio",
+      "category": "tourism",
+      "type": "Vulkan",
+      "lat": 40.8224,
+      "lon": 14.4289,
+      "note": "Aktiver Vulkan am Golf von Neapel, landschaftlich und historisch eng mit Pompeii verbunden."
+    },
+    {
+      "id": "pollino-national-park",
+      "name": "Pollino National Park",
+      "category": "tourism",
+      "type": "Nationalpark",
+      "lat": 39.917,
+      "lon": 16.183,
+      "note": "Großer Nationalpark zwischen Basilikata und Kalabrien, relevant für den südlichen Bergabschnitt."
+    },
+    {
+      "id": "bronzi-di-riace",
+      "name": "Bronzi di Riace",
+      "category": "tourism",
+      "type": "Museum",
+      "lat": 38.1144,
+      "lon": 15.6516,
+      "note": "Berühmte griechische Bronzestatuen im Museo Archeologico Nazionale di Reggio Calabria, guter kultureller Endpunkt."
+    },
+    {
+      "id": "scilla-costa-viola",
+      "name": "Scilla / Costa Viola",
+      "category": "tourism",
+      "type": "Küste",
+      "lat": 38.2526,
+      "lon": 15.7186,
+      "note": "Spektakulärer Küstenort nördlich von Reggio Calabria mit Blick auf die Straße von Messina."
+    }
+  ]
+}

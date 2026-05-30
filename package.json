@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "prepare-route": "node scripts/merge-route.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/merge-route.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
